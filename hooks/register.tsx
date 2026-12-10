@@ -18,6 +18,9 @@ const RED_FROM = 80
 /** Effort's colors, the theme's own: high and xhigh share one, max has its own, below high stays plain. */
 const EFFORT_HIGH_COLOR = 'suggestion'
 const EFFORT_MAX_COLOR = 'claude'
+/** The rounded frame around the line: its theme color, and the cells its borders and padding take. */
+const FRAME_COLOR = 'promptBorder'
+const FRAME_CELLS = 4
 
 const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
 /** Shared by every session: an idle one shows what an active one read. */
@@ -348,7 +351,8 @@ export const register: Register = on => {
     const textWidth = cellWidth(
       head + (windows.length ? ' │ ' : '') + texts.map(t => t.label + t.pct + t.left).join('   ') + (age ? `   ${age}` : ''),
     )
-    const fit = windows.length ? Math.floor((e.props.bodyColumns - textWidth) / windows.length) : 0
+    const room = e.props.bodyColumns - FRAME_CELLS - textWidth
+    const fit = windows.length ? Math.floor(room / windows.length) : 0
     const cells = fit >= 4 ? Math.min(BAR_CELLS, fit) : 0
 
     const bar = (percent: number) => {
@@ -387,10 +391,13 @@ export const register: Register = on => {
     })
     if (age) parts.push(<Text color="warning">{`   ${age}`}</Text>)
 
-    // one empty row above: a terminal spaces in whole rows, and this is the least
+    // a rounded frame fitted to the line keeps it apart from the transcript;
+    // one empty row above it, the least a terminal can space
     return (
       <Box marginTop={1}>
-        <Text wrap="truncate-end">{parts}</Text>
+        <Box borderStyle="round" borderColor={FRAME_COLOR} paddingX={1}>
+          <Text wrap="truncate-end">{parts}</Text>
+        </Box>
       </Box>
     )
   })

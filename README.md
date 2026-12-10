@@ -1,11 +1,13 @@
 # usage-line
 
-A Claude Code mod that shows the current model and effort, plus your plan's 5-hour and weekly usage, on a line above the prompt. Its text is in Traditional Chinese.
+A Claude Code mod that shows the current model and effort, plus your plan's 5-hour and weekly usage, in a rounded frame above the prompt. Its text is in Traditional Chinese.
 
-在 Claude Code 打字框上方顯示目前的模型、effort，以及訂閱方案的 5 小時與每週用量。
+在 Claude Code 打字框上方的圓角框裡，顯示目前的模型、effort，以及訂閱方案的 5 小時與每週用量。
 
 ```
-Opus 5.5 · max │ 5h ████▍░░░░░ 44%  ↻ 2h13m    週 █▊░░░░░░░░ 18%  ↻ 3d04h
+╭───────────────────────────────────────────────────────────────────────────╮
+│ Opus 5.5 · max │ 5h ████▍░░░░░ 44%  ↻ 2h13m    週 █▊░░░░░░░░ 18%  ↻ 3d04h │
+╰───────────────────────────────────────────────────────────────────────────╯
 ```
 
 ## 顯示內容
@@ -54,6 +56,7 @@ claude plugin install usage-line --marketplace veon-w/usage-line
 | `STALE_MS` | 資料多舊才顯示「N小時前更新」 | 1 小時 |
 | `YELLOW_FROM`、`RED_FROM` | 柱狀圖變黃、變紅的門檻 | 50%、80% |
 | `EFFORT_HIGH_COLOR`、`EFFORT_MAX_COLOR` | effort 的顏色（Claude Code 主題色名） | `suggestion`、`claude` |
+| `FRAME_COLOR` | 外框的顏色（Claude Code 主題色名） | `promptBorder` |
 
 ## 開發
 

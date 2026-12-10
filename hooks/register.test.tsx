@@ -132,12 +132,34 @@ for (const [percent, color] of [
   })
 }
 
-test('the line keeps one empty row above it', async ($, on) => {
+test('the line sits in a rounded frame, one empty row below the transcript', async ($, on) => {
   seed(on, { model: 'claude-opus-5-5', now: NOW })
   const ui = await $.ui.mount(BAND)
+  const [outer, frame] = await ui.findAll({ type: 'Box' })
 
-  expect((await ui.find({ type: 'Box' }))?.props.marginTop).toBe(1)
+  expect(outer?.props.marginTop).toBe(1)
+  expect(frame?.props.borderStyle).toBe('round')
+  expect(frame?.props.borderColor).toBe('promptBorder')
+  expect((await ui.find({ type: 'Text', text: /Opus/ }))?.text).toBe('Opus 5.5')
   await ui.unmount()
+})
+
+test('the bars leave room for the frame', async ($, on) => {
+  // the text takes 14 + 3 + 3 + 5 + 8 = 33 cells: 40 columns less the frame's 4 leave 3, too few for a bar
+  seed(on, {
+    limits: { fiveHour: null, sevenDay: week, fetchedAt: NOW },
+    model: 'claude-opus-5-5',
+    effort: 'max',
+    now: NOW,
+  })
+  const narrow = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 40 } })
+  expect((await narrow.find({ type: 'Text', text: /Opus/ }))?.text).not.toContain('█')
+  await narrow.unmount()
+
+  // 45 columns less the frame's 4 and the text's 33 leave 8: an 8-cell bar
+  const roomy = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 45 } })
+  expect(await roomy.findAll({ type: 'Text', text: /^[█▏▎▍▌▋▊▉]$/ })).toHaveLength(8)
+  await roomy.unmount()
 })
 
 for (const [effort, color] of [
