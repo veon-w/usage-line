@@ -1,0 +1,6 @@
+{
+  "name": "usage-line",
+  "owner": { "name": "veon-w" },
+  "description": "A Claude Code mod: model, effort and the plan's usage on a line above the prompt",
+  "plugins": [{ "name": "usage-line", "source": "./" }]
+}
