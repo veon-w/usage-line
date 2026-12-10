@@ -165,8 +165,8 @@ test('the bars leave room for the frame', async ($, on) => {
 for (const [effort, color] of [
   ['low', undefined],
   ['medium', undefined],
-  ['high', 'suggestion'],
-  ['xhigh', 'suggestion'],
+  ['high', 'warning'],
+  ['xhigh', 'warning'],
   ['max', 'claude'],
 ] as const) {
   test(`effort ${effort} is ${color ?? 'plain'}`, async ($, on) => {

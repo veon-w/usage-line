@@ -12,7 +12,7 @@ A Claude Code mod that shows the current model and effort, plus your plan's 5-ho
 
 ## 顯示內容
 
-- **模型 · effort**：effort 在 high、xhigh 時是藍紫色，max 是橘色，更低的維持白色。用 `/effort`、`/model` 切換後會立刻更新。
+- **模型 · effort**：effort 在 high、xhigh 時是黃色，max 是橘色，更低的維持白色。用 `/effort`、`/model` 切換後會立刻更新。
 - **用量**：每個時段一條柱狀圖加百分比。未滿 50% 是綠色，50% 起黃色，80% 起紅色。`↻` 後面是距離重置的時間。沒有 5 小時限制的方案只會顯示週用量。
 - **資料年齡**：數字超過 1 小時沒更新時，最後會用黃字顯示「N小時前更新」，閒置很久的 session 就不會誤導人。
 
@@ -55,7 +55,7 @@ claude plugin install usage-line --marketplace veon-w/usage-line
 | `IDLE_MS` | 多久沒對話算閒置 | 15 分鐘 |
 | `STALE_MS` | 資料多舊才顯示「N小時前更新」 | 1 小時 |
 | `YELLOW_FROM`、`RED_FROM` | 柱狀圖變黃、變紅的門檻 | 50%、80% |
-| `EFFORT_HIGH_COLOR`、`EFFORT_MAX_COLOR` | effort 的顏色（Claude Code 主題色名） | `suggestion`、`claude` |
+| `EFFORT_HIGH_COLOR`、`EFFORT_MAX_COLOR` | effort 的顏色（Claude Code 主題色名） | `warning`、`claude` |
 | `FRAME_COLOR` | 外框的顏色（Claude Code 主題色名） | `promptBorder` |
 
 ## 開發

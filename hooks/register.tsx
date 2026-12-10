@@ -16,7 +16,7 @@ const BAR_CELLS = 10
 const YELLOW_FROM = 50
 const RED_FROM = 80
 /** Effort's colors, the theme's own: high and xhigh share one, max has its own, below high stays plain. */
-const EFFORT_HIGH_COLOR = 'suggestion'
+const EFFORT_HIGH_COLOR = 'warning'
 const EFFORT_MAX_COLOR = 'claude'
 /** The rounded frame around the line: its theme color, and the cells its borders and padding take. */
 const FRAME_COLOR = 'promptBorder'
