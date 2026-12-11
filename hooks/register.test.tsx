@@ -41,7 +41,7 @@ test('model · effort | 5h and weekly bars with countdowns; fresh figures show n
   const line = (await ui.find({ type: 'Text', text: /Opus/ }))?.text ?? ''
 
   expect(line.startsWith('Opus 5.5 · max │ 5h ')).toBe(true)
-  expect(line).toContain(' 42%  ↻ 2h13m    週 ')
+  expect(line).toContain(' 42%  ↻ 2h13m    7d ')
   expect(line).toContain(' 18%  ↻ 3d04h')
   expect(line).not.toContain('前更新')
   expect(line).not.toContain('|')
@@ -59,7 +59,7 @@ test('a plan without the 5-hour window; stale figures say how old they are', asy
   const line = (await ui.find({ type: 'Text', text: /Opus/ }))?.text ?? ''
 
   expect(line).not.toContain('5h ')
-  expect(line).toContain('│ 週 ')
+  expect(line).toContain('│ 7d ')
   expect(line.endsWith(' 18%  ↻ 3d04h   3小時前更新')).toBe(true)
   await ui.unmount()
 })
@@ -112,8 +112,8 @@ test('/effort shows at once', async ($, on) => {
 
 for (const [percent, color] of [
   [42, 'success'],
-  [65, 'warning'],
-  [85, 'error'],
+  [75, 'warning'],
+  [95, 'error'],
 ] as const) {
   test(`a ${percent}% bar is one solid ${color}, its figure too`, async ($, on) => {
     seed(on, {
@@ -165,9 +165,9 @@ test('the bars leave room for the frame', async ($, on) => {
 for (const [effort, color] of [
   ['low', undefined],
   ['medium', undefined],
-  ['high', 'warning'],
+  ['high', undefined],
   ['xhigh', 'warning'],
-  ['max', 'claude'],
+  ['max', 'error'],
 ] as const) {
   test(`effort ${effort} is ${color ?? 'plain'}`, async ($, on) => {
     seed(on, { model: 'claude-opus-5-5', effort, now: NOW })
@@ -177,3 +177,29 @@ for (const [effort, color] of [
     await ui.unmount()
   })
 }
+
+test('below 100% the last cell never fills', async ($, on) => {
+  seed(on, {
+    limits: { fiveHour: null, sevenDay: { percent: 99.6, resetsAt: '2026-12-13T16:00:00Z' }, fetchedAt: NOW },
+    model: 'claude-opus-5-5',
+    now: NOW,
+  })
+  const ui = await $.ui.mount(BAND)
+  const cells = await ui.findAll({ type: 'Text', text: /^[█▏▎▍▌▋▊▉]$/ })
+
+  expect(cells.at(-1)?.text).toBe('▉')
+  await ui.unmount()
+})
+
+test("another mod's content stays, below the line", async ($, on) => {
+  seed(on, { model: 'claude-opus-5-5', now: NOW })
+  on('ui.render', { component: 'AbovePrompt' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>other mod</Text>
+  })
+  const ui = await $.ui.mount(BAND)
+
+  expect((await ui.find({ type: 'Text', text: /Opus/ }))?.text).toBe('Opus 5.5')
+  expect(await ui.find({ type: 'Text', text: 'other mod' })).toBeTruthy()
+  await ui.unmount()
+})

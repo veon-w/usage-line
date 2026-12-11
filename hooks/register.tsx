@@ -1,7 +1,25 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, Register, SessionRateLimit, Timer } from 'claude-code'
+import type { EngineInterface, Register, Timer } from 'claude-code'
 
-import type { Limits, UsageWindow } from '../types'
+import type { Limits } from '../types'
+import {
+  BAR_CELLS,
+  PARTIALS,
+  barEighths,
+  cellWidth,
+  chooseModel,
+  effortColor,
+  formatAge,
+  formatEffort,
+  formatLeft,
+  fromApi,
+  fromHeaders,
+  hasReset,
+  levelColor,
+  parseEffort,
+  prettyModel,
+  sameModel,
+} from './format'
 
 /** Redraw countdowns this often; local only, so it runs while idle too. */
 const TICK_MS = 30_000
@@ -11,13 +29,6 @@ const POLL_MS = 5 * 60_000
 const IDLE_MS = 15 * 60_000
 /** Figures older than this say how old they are. */
 const STALE_MS = 60 * 60_000
-const BAR_CELLS = 10
-/** The bar turns yellow from this share used, and red from the next. */
-const YELLOW_FROM = 50
-const RED_FROM = 80
-/** Effort's colors, the theme's own: high and xhigh share one, max has its own, below high stays plain. */
-const EFFORT_HIGH_COLOR = 'warning'
-const EFFORT_MAX_COLOR = 'claude'
 /** The rounded frame around the line: its theme color, and the cells its borders and padding take. */
 const FRAME_COLOR = 'promptBorder'
 const FRAME_CELLS = 4
@@ -25,8 +36,6 @@ const FRAME_CELLS = 4
 const USAGE_URL = 'https://api.anthropic.com/api/oauth/usage'
 /** Shared by every session: an idle one shows what an active one read. */
 const STORE_KEY = 'limits'
-const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'auto']
-const PARTIALS = ['', '▏', '▎', '▍', '▌', '▋', '▊', '▉']
 
 const limitsAtom = atom({ plugin: 'usage-line', key: 'limits' } as const, null)
 const modelAtom = atom({ plugin: 'usage-line', key: 'model' } as const, null)
@@ -41,104 +50,6 @@ const run = {
   lastAttemptAt: 0,
   lastResponseAt: 0,
   isFetching: false,
-}
-
-// ── formatting ────────────────────────────────────────────────────────────
-
-/** One solid color per bar, the theme's own: green, yellow, red by share used. */
-function levelColor(percent: number): 'success' | 'warning' | 'error' {
-  return percent >= RED_FROM ? 'error' : percent >= YELLOW_FROM ? 'warning' : 'success'
-}
-
-function effortColor(effort: string): string | undefined {
-  if (effort === 'max') return EFFORT_MAX_COLOR
-  if (effort === 'high' || effort === 'xhigh') return EFFORT_HIGH_COLOR
-  return undefined
-}
-
-function stripTag(id: string): string {
-  return id.replace(/\[.*?\]$/, '').trim()
-}
-
-function family(id: string): string | undefined {
-  return /opus|sonnet|haiku|fable/i.exec(id)?.[0]?.toLowerCase()
-}
-
-function hasVersion(id: string): boolean {
-  return /\d/.test(stripTag(id))
-}
-
-/** claude-opus-5-5 → Opus 5.5, opus → Opus, claude-sonnet-4-5[1m] → Sonnet 4.5 1M */
-function prettyModel(id: string): string {
-  const bare = stripTag(id)
-  const m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/i.exec(bare)
-  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
-  let name = bare
-  if (m?.[1] && m[2]) name = `${cap(m[1])} ${m[2]}${m[3] ? `.${m[3]}` : ''}`
-  else if (/^[a-z]+$/.test(bare)) name = cap(bare)
-  return /\[1m\]$/i.test(id) ? `${name} 1M` : name
-}
-
-/** A bare alias (opus) never replaces the resolved id it stands for (claude-opus-5-5). */
-function chooseModel(current: string | null, next: string): string {
-  const isAliasOfCurrent = current && hasVersion(current) && !hasVersion(next) && family(current) === family(next)
-  return isAliasOfCurrent ? current : next
-}
-
-function sameModel(a: string, b: string): boolean {
-  if (!family(a) || family(a) !== family(b)) return false
-  return !hasVersion(a) || !hasVersion(b) || prettyModel(a) === prettyModel(b)
-}
-
-function formatEffort(effort: unknown): string | null {
-  if (typeof effort === 'string' && effort) return effort.toLowerCase()
-  if (typeof effort === 'number') return String(effort)
-  return null
-}
-
-/** "Set effort level to max (…)" or the args of "/effort max" → "max" */
-function parseEffort(text: string | undefined): string | null {
-  if (!text) return null
-  const word = (/effort level to (\w+)/i.exec(text)?.[1] ?? text.trim().split(/\s+/)[0] ?? '').toLowerCase()
-  return EFFORTS.includes(word) ? word : null
-}
-
-function formatLeft(ms: number): string {
-  const mins = Math.ceil(ms / 60_000)
-  const d = Math.floor(mins / 1440)
-  const h = Math.floor((mins % 1440) / 60)
-  const m = mins % 60
-  if (d > 0) return `${d}d${String(h).padStart(2, '0')}h`
-  if (h > 0) return `${h}h${String(m).padStart(2, '0')}m`
-  return `${m}m`
-}
-
-function formatAge(ms: number): string {
-  const hours = Math.floor(ms / 3_600_000)
-  return hours < 24 ? `${hours}小時前更新` : `${Math.floor(hours / 24)}天前更新`
-}
-
-/** Terminal cells: CJK and fullwidth characters take two. */
-function cellWidth(s: string): number {
-  let n = 0
-  for (const ch of s) n += (ch.codePointAt(0) ?? 0) >= 0x2e80 ? 2 : 1
-  return n
-}
-
-function fromApi(w: unknown): UsageWindow | null {
-  if (!w || typeof w !== 'object') return null
-  const o = w as { utilization?: unknown; resets_at?: unknown }
-  if (typeof o.utilization !== 'number') return null
-  return { percent: o.utilization, resetsAt: typeof o.resets_at === 'string' ? o.resets_at : undefined }
-}
-
-function fromHeaders(list: readonly SessionRateLimit[], kind: string): UsageWindow | undefined {
-  const w = list.find(r => r.kind === kind)
-  return w ? { percent: w.percentUsed, resetsAt: w.resetsAt } : undefined
-}
-
-function hasReset(limits: Limits, now: number): boolean {
-  return [limits.fiveHour, limits.sevenDay].some(w => w?.resetsAt && Date.parse(w.resetsAt) <= now)
 }
 
 // ── engine work ───────────────────────────────────────────────────────────
@@ -322,12 +233,14 @@ export const register: Register = on => {
     const effort = await read($, effortAtom)
     if (!model && !limits) return next(e)
 
+    // what other mods draw here goes below the line, not lost
+    const below = await next(e)
     const { Box, Text } = $.ui.resolve(e)
     const now = (await read($, nowAtom)) || limits?.fetchedAt || 0
 
     const windows = [
       { label: '5h', w: limits?.fiveHour },
-      { label: '週', w: limits?.sevenDay },
+      { label: '7d', w: limits?.sevenDay },
     ].flatMap(({ label, w }) => {
       if (!w) return []
       const at = w.resetsAt ? Date.parse(w.resetsAt) : Number.NaN
@@ -356,10 +269,8 @@ export const register: Register = on => {
     const cells = fit >= 4 ? Math.min(BAR_CELLS, fit) : 0
 
     const bar = (percent: number) => {
-      const filled = Math.round((Math.min(100, Math.max(0, percent)) / 100) * cells * 8)
       const color = levelColor(percent)
-      return Array.from({ length: cells }, (_, i) => {
-        const eighths = Math.min(8, Math.max(0, filled - i * 8))
+      return barEighths(percent, cells).map(eighths => {
         if (eighths === 8) return <Text color={color}>█</Text>
         if (eighths === 0) return <Text color="subtle">█</Text>
         return (
@@ -394,10 +305,11 @@ export const register: Register = on => {
     // a rounded frame fitted to the line keeps it apart from the transcript;
     // one empty row above it, the least a terminal can space
     return (
-      <Box marginTop={1}>
+      <Box flexDirection="column" marginTop={1}>
         <Box borderStyle="round" borderColor={FRAME_COLOR} paddingX={1}>
           <Text wrap="truncate-end">{parts}</Text>
         </Box>
+        {below}
       </Box>
     )
   })

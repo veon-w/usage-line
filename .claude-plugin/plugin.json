@@ -1,6 +1,6 @@
 {
   "name": "usage-line",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Above the prompt: model · effort, then the plan's 5-hour and weekly usage as bars colored by level, with reset countdowns and how old the figures are",
   "author": { "name": "veon-w" },
   "homepage": "https://github.com/veon-w/usage-line",

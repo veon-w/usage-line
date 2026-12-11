@@ -6,14 +6,15 @@ A Claude Code mod that shows the current model and effort, plus your plan's 5-ho
 
 ```
 ╭───────────────────────────────────────────────────────────────────────────╮
-│ Opus 5.5 · max │ 5h ████▍░░░░░ 44%  ↻ 2h13m    週 █▊░░░░░░░░ 18%  ↻ 3d04h │
+│ Opus 5.5 · max │ 5h ████▍░░░░░ 44%  ↻ 2h13m    7d █▊░░░░░░░░ 18%  ↻ 3d04h │
 ╰───────────────────────────────────────────────────────────────────────────╯
 ```
 
 ## 顯示內容
 
-- **模型 · effort**：effort 在 high、xhigh 時是黃色，max 是橘色，更低的維持白色。用 `/effort`、`/model` 切換後會立刻更新。
-- **用量**：每個時段一條柱狀圖加百分比。未滿 50% 是綠色，50% 起黃色，80% 起紅色。`↻` 後面是距離重置的時間。沒有 5 小時限制的方案只會顯示週用量。
+- **模型 · effort**：effort 在 xhigh 時是黃色，max 是紅色，其餘維持白色。用 `/effort`、`/model` 切換後會立刻更新。
+- **用量**：`5h` 與 `7d` 各一條柱狀圖加百分比。未滿 70% 是綠色，70% 起黃色，90% 起紅色；未滿 100% 時最後一格不會填滿。終端機太窄時柱狀圖會縮短或隱藏，數字照常顯示。`↻` 後面是距離重置的時間。沒有 5 小時限制的方案只會顯示週用量。
+- **與其他 mod 並存**：其他 mod 在打字框上方畫的內容會接在這一列下方，不會被蓋掉。
 - **資料年齡**：數字超過 1 小時沒更新時，最後會用黃字顯示「N小時前更新」，閒置很久的 session 就不會誤導人。
 
 ## 怎麼更新
@@ -54,9 +55,19 @@ claude plugin install usage-line --marketplace veon-w/usage-line
 | `POLL_MS` | 使用中多久讀一次用量 | 5 分鐘 |
 | `IDLE_MS` | 多久沒對話算閒置 | 15 分鐘 |
 | `STALE_MS` | 資料多舊才顯示「N小時前更新」 | 1 小時 |
-| `YELLOW_FROM`、`RED_FROM` | 柱狀圖變黃、變紅的門檻 | 50%、80% |
-| `EFFORT_HIGH_COLOR`、`EFFORT_MAX_COLOR` | effort 的顏色（Claude Code 主題色名） | `warning`、`claude` |
 | `FRAME_COLOR` | 外框的顏色（Claude Code 主題色名） | `promptBorder` |
+
+改 `hooks/format.ts` 開頭的常數：
+
+| 常數 | 用途 | 預設 |
+| --- | --- | --- |
+| `YELLOW_FROM`、`RED_FROM` | 柱狀圖變黃、變紅的門檻 | 70%、90% |
+| `EFFORT_XHIGH_COLOR`、`EFFORT_MAX_COLOR` | effort 的顏色（Claude Code 主題色名） | `warning`、`error` |
+| `BAR_CELLS` | 柱狀圖最多幾格 | 10 |
+
+## 更新
+
+在 Claude Code 裡執行 `/plugin update usage-line`，或從 shell 執行 `claude plugin update usage-line`，再用 `/reload-plugins` 載入新版。
 
 ## 開發
 
