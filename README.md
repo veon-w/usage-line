@@ -67,7 +67,25 @@ claude plugin install usage-line --marketplace veon-w/usage-line
 
 ## 更新
 
-在 Claude Code 裡執行 `/plugin update usage-line`，或從 shell 執行 `claude plugin update usage-line`，再用 `/reload-plugins` 載入新版。
+在終端機（不是 Claude Code 的提示字元）執行：
+
+```
+claude plugin update usage-line@usage-line
+```
+
+再回到 Claude Code 執行 `/reload-plugins`，或開一個新的 session。
+
+也可以在 Claude Code 輸入 `/plugin` 打開外掛管理畫面，找到 `usage-line` 後選擇更新。注意 `/plugin` 後面接的參數不會被執行，只會打開這個畫面。
+
+### 從 quota-band 換過來
+
+之前裝過 `quota-band` 的話，先移除它，否則打字框上方會出現兩列：
+
+```
+claude plugin uninstall quota-band
+claude plugin marketplace remove quota-band
+claude plugin install usage-line --marketplace veon-w/usage-line
+```
 
 ## 開發
 
